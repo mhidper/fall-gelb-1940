@@ -95,6 +95,15 @@ h3{font:600 15px 'Barlow Condensed';margin:16px 0 6px;color:var(--mute)}
 .frow{grid-template-columns:16px 30px minmax(0,1fr) 14px}
 .frow small{display:block}
 .sw-star{color:#b8860b}
+.adv{display:grid;gap:5px;font-size:15px}
+.aw{background:light-dark(#fbeccc,#3a2e17);border-left:4px solid #e08e0b;padding:5px 8px}
+.ag{background:light-dark(#e3f1e6,#1d3324);border-left:4px solid #2e8b57;padding:5px 8px}
+.urow.mv{grid-template-columns:28px minmax(0,1fr) auto}
+.objl{display:grid;gap:4px;margin-top:6px}
+.objr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:2px 6px}
+.objr b{background:var(--btn);color:var(--btnink);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:13px}
+.objr button{min-height:36px;padding:0 10px}
+details.sub2 summary{cursor:pointer;color:var(--mute);padding:4px 0}
 .fdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
 .fsw{display:inline-block;width:6px;align-self:stretch;border-radius:3px}
 [data-handle]{cursor:grab}
@@ -508,7 +517,7 @@ const human=()=>!busy&&S&&!S.over&&(S.mode==='hot'||S.side==='G');
 function onTapAir(aid){const a=S&&S.air.find(x=>x.id===aid);if(!a||!human())return;if(airSide(a)!==S.side){onTap(a.base);return}selAir=a.used?null:a.id;sel=a.base;chosen.clear();reach=null;render()}
 function onTap(id){
   if(!id||!S||!human())return;const side=S.side;
-  if(pickObj){draft.obj=id;pickObj=null;render();return}
+  if(pickObj){if(pickObj==='add')draft.objs.push(id);else draft.objs[0]=id;pickObj=null;render();return}
   if(view==='mando'||view==='plan'||view.startsWith('f:')){if(view!=='plan')view='map'}
   if(selAir){const a=S.air.find(x=>x.id===selAir);
     if(a&&!a.used){if(enemyIn(id,side)&&inRange(a,id)&&AIRT[a.ty].strike){openAir(a,id);return}
@@ -538,7 +547,7 @@ function doMove(units,dest,mv){
   const r=execMove(units,path,side);
   for(const u of units){u.mp=r.cut?0:u.mp-spent;if(inZOC(r.dest,side))u.mp=0;else if(r.bonus&&mobile(u))u.mp+=2}
   if(r.cut)toast(`Puente volado en ${R[path[r.real.length]].n}: el avance se detiene`);else if(r.bonus&&units.some(mobile))toast('Cruce de caminos tomado: +2 PM para los blindados');
-  addArrow(side,r.real);sel=r.dest;computeReach();render();
+  addArrow(side,r.real);advanceObjs(side);sel=r.dest;computeReach();render();
 }
 function doRail(units,dest){snap();S.rail[S.side]-=units.length;S.eco[S.side].C-=units.length;S.cmd[S.side]--;for(const u of units){u.reg=dest;u.mp=0;u.moved=true;u.att=true;u.done=true}log(S.side,`${units.map(u=>u.sh).join(', ')} por ferrocarril a ${R[dest].n}.`);sel=dest;chosen.clear();reach=null;render()}
 function openCombat(target,pre){
@@ -759,13 +768,13 @@ function aiDiplo(){
 // ---------- Formaciones: cuerpos Panzer y ejércitos ----------
 // cq: calidad del mando (1 lento · 3 brillante). u: unidades por [nación, abreviatura]
 const FORMS=[
- {id:'XIX',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XIX Cuerpo (mot.)',cmdr:'Heinz Guderian',cq:3,u:'1 Pz,2 Pz,10 Pz,GD',obj:'sed',post:'rup'},
- {id:'XLI',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XLI Cuerpo (mot.)',cmdr:'Georg-Hans Reinhardt',cq:2,u:'6 Pz,8 Pz,2 mot',obj:'mth',post:'rup'},
- {id:'XV',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XV Cuerpo (mot.)',cmdr:'Hermann Hoth',cq:3,u:'5 Pz,7 Pz',obj:'din',post:'rup'},
- {id:'XVI',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XVI Cuerpo (mot.)',cmdr:'Erich Hoepner',cq:2,u:'3 Pz,4 Pz',obj:'han',post:'ava'},
+ {id:'XIX',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XIX Cuerpo (mot.)',cmdr:'Heinz Guderian',cq:3,u:'1 Pz,2 Pz,10 Pz,GD',obj:'sed>abb',post:'rup'},
+ {id:'XLI',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XLI Cuerpo (mot.)',cmdr:'Georg-Hans Reinhardt',cq:2,u:'6 Pz,8 Pz,2 mot',obj:'mth>stq>ami',post:'rup'},
+ {id:'XV',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XV Cuerpo (mot.)',cmdr:'Hermann Hoth',cq:3,u:'5 Pz,7 Pz',obj:'din>cam>arr',post:'rup'},
+ {id:'XVI',side:'G',nat:'DE',kind:'Cuerpo Panzer',name:'XVI Cuerpo (mot.)',cmdr:'Erich Hoepner',cq:2,u:'3 Pz,4 Pz',obj:'han>gem',post:'ava'},
  {id:'XIV',side:'G',nat:'DE',kind:'Cuerpo motorizado',name:'XIV Cuerpo (mot.)',cmdr:'Gustav von Wietersheim',cq:2,u:'13 mot',obj:'bbg',post:'res'},
- {id:'18A',side:'G',nat:'DE',kind:'Ejército',name:'18. Armee',cmdr:'Georg von Küchler',cq:2,u:'9 Pz,SS-V,X,XXVI,I',obj:'rot',post:'ava'},
- {id:'6A',side:'G',nat:'DE',kind:'Ejército',name:'6. Armee',cmdr:'Walter von Reichenau',cq:2,u:'IX,XI,IV,XL,XXVII',obj:'lie',post:'ava'},
+ {id:'18A',side:'G',nat:'DE',kind:'Ejército',name:'18. Armee',cmdr:'Georg von Küchler',cq:2,u:'9 Pz,SS-V,X,XXVI,I',obj:'rot>hag>ams',post:'ava'},
+ {id:'6A',side:'G',nat:'DE',kind:'Ejército',name:'6. Armee',cmdr:'Walter von Reichenau',cq:2,u:'IX,XI,IV,XL,XXVII',obj:'lie>bxl',post:'ava'},
  {id:'4A',side:'G',nat:'DE',kind:'Ejército',name:'4. Armee',cmdr:'Günther von Kluge',cq:2,u:'II,VIII',obj:'din',post:'ava'},
  {id:'12A',side:'G',nat:'DE',kind:'Ejército',name:'12. Armee',cmdr:'Wilhelm List',cq:2,u:'III,XVIII,VI',obj:'sed',post:'ava'},
  {id:'16A',side:'G',nat:'DE',kind:'Ejército',name:'16. Armee',cmdr:'Ernst Busch',cq:2,u:'VII,XIII,V',obj:'lux',post:'ava'},
@@ -800,7 +809,7 @@ const fMov=f=>fUnits(f).filter(u=>u.m>0);
 const orderDelay=f=>f.side==='G'?0:(f.cq>=3?0:1);
 const radiusOf=f=>f.cq>=3?3:2;
 function initForms(){
-  S.forms=FORMS.map(x=>({id:x.id,side:x.side,nat:x.nat,kind:x.kind,name:x.name,cmdr:x.cmdr,cq:x.cq,obj:x.obj,post:x.post,pending:null,done:-1}));
+  S.forms=FORMS.map(x=>({id:x.id,side:x.side,nat:x.nat,kind:x.kind,name:x.name,cmdr:x.cmdr,cq:x.cq,objs:x.obj.split('>'),obj:x.obj.split('>')[0],post:x.post,pending:null,done:-1}));
   const PAL={G:['#c0392b','#e67e22','#8e44ad','#b7950b','#7b241c','#d35400','#6c3483','#a04000','#cb4335','#5b2c6f','#9a7d0a','#873600','#af601a','#4a235a'],A:['#1f618d','#138d75','#2e86c1','#0e6655','#5499c7','#1a5276','#17a589','#76448a','#0b5345','#2471a3','#45b39d','#154360','#1abc9c','#5d6d7e','#283747']};
   const ix={G:0,A:0};for(const f of S.forms)f.col=PAL[f.side][ix[f.side]++%PAL[f.side].length];
   S.schwer={G:'XIX',A:null};
@@ -839,7 +848,8 @@ function pickMove(f,u){
   const d=distTo(goal,side);const here=d[u.reg]??99;
   if((P==='def'&&here<=1)||(P==='res'&&here<=1)||here===0)return null;
   const mv=moveRange([u],side,true);let best=null,bd=here;
-  for(const k in mv.res){const dk=d[k]??99;let pen=0;
+  const pathHas=k=>{let x=k,hit=null;while(x&&x!==u.reg){if(S.ctrl[x]!==side&&(has(x,'B')||has(x,'X'))&&!hit)hit=x;x=mv.prev[x]}return hit};
+  for(const k in mv.res){const dk=d[k]??99;let pen=0;const gp=POST[P].off||P==='def'?pathHas(k):null;if(gp&&dk<=here)pen-=has(gp,'B')?1.6:1;
     if(P==='res'||P==='ret'){if(R[k].nb.some(n=>enemyIn(n,side)))pen=5}
     if(P==='ava'){const thr=R[k].nb.reduce((s,n)=>s+unitsIn(n).filter(x=>sideOf(x)!==side).reduce((t,x)=>t+A_(x),0),0);if(thr>3*(D_(u)*defMult(R[k])+1))pen=3}
     if(dk+pen<bd||(dk+pen===bd&&best&&mv.res[k]<mv.res[best])){bd=dk+pen;best=k}}
@@ -850,14 +860,16 @@ function pickMove(f,u){
   }
   if(!best)return null;
   const path=[best];let c=best;while(mv.prev[c]){c=mv.prev[c];path.unshift(c)}
-  return{unit:u.id,path,cost:mv.res[best]};
+  const gp=path.slice(1).find(x=>S.ctrl[x]!==side&&(has(x,'B')||has(x,'X')));
+  let why=u.oos?'recuperar el suministro':goal!==f.obj?'reagruparse con el cuartel general':gp?'asegurar '+TYN(gp)+(has(gp,'B')?' antes de que lo vuelen':' (+2 PM a los blindados)'):(P==='def'?'cubrir '+R[f.obj].n:P==='res'?'situarse en reserva cerca de '+R[f.obj].n:P==='ret'?'replegarse hacia '+R[f.obj].n:(bd>=here?'concentrarse para el asalto':'avanzar hacia '+R[f.obj].n));
+  return{unit:u.id,path,cost:mv.res[best],why};
 }
 function proposePlan(side){
   const plan=[];
   for(const f of S.forms.filter(f=>f.side===side&&f.done!==S.turn&&fUnits(f).length)){
     const atts=pickAttacks(f,9);const busy=new Set(atts.flatMap(a=>a.units));
     const moves=[];for(const u of fMov(f).filter(u=>!busy.has(u.id))){const m=pickMove(f,u);if(m)moves.push(m)}
-    plan.push({f:f.id,on:true,atts:atts.map(a=>({...a,on:true})),moves});
+    plan.push({f:f.id,on:true,atts:atts.map(a=>({...a,on:true})),moves:moves.map(m=>({...m,on:true}))});
   }
   return plan;
 }
@@ -869,23 +881,23 @@ async function runPlan(plan,animate){
     for(const a of p.atts.filter(a=>a.on)){if(!enemyIn(a.target,side))continue;const att=a.units.map(id=>S.units.find(u=>u.id===id)).filter(u=>u&&!u.att&&R[u.reg].nb.includes(a.target));if(!att.length)continue;
       const r=resolve(a.target,att,1+Math.floor(Math.random()*6));if(animate){toast(`${f.name} ataca ${R[a.target].n}: ${RES[r.res]}`);cleanupControl();render();await sleep(520)}}
     // 2. movimientos, recalculados tras los combates
-    const units=fMov(f).sort((a,b)=>(mobile(b)?1:0)-(mobile(a)?1:0));
-    for(const u of units){if(!S.units.includes(u))continue;const m=pickMove(f,u);if(!m)continue;const r=execMove([u],m.path,side);u.mp=r.cut?0:Math.max(0,u.mp-m.cost);if(inZOC(r.dest,side))u.mp=0;if(!mobile(u)||f.post!=='exp')u.done=u.done||false;addArrow(side,r.real);if(animate){render();await sleep(110)}}
+    const units=fMov(f).sort((a,b)=>(mobile(b)?1:0)-(mobile(a)?1:0));const noMove=new Set((p.moves||[]).filter(m=>m.on===false).map(m=>m.unit));
+    for(const u of units){if(!S.units.includes(u)||noMove.has(u.id))continue;const m=pickMove(f,u);if(!m)continue;const r=execMove([u],m.path,side);u.mp=r.cut?0:Math.max(0,u.mp-m.cost);if(inZOC(r.dest,side))u.mp=0;if(!mobile(u)||f.post!=='exp')u.done=u.done||false;addArrow(side,r.real);if(animate){render();await sleep(110)}}
     // 3. ataques de continuación con quien ha llegado al contacto
     if(f.post==='rup'||f.post==='ava'){const extra=pickAttacks(f,1,skip);for(const a of extra){const att=a.units.map(id=>S.units.find(u=>u.id===id)).filter(Boolean);if(!att.length)continue;const r=resolve(a.target,att,1+Math.floor(Math.random()*6));if(animate){toast(`${f.name} ataca ${R[a.target].n}: ${RES[r.res]}`);cleanupControl();render();await sleep(520)}}}
-    f.done=S.turn;cleanupControl();
+    f.done=S.turn;cleanupControl();advanceObjs(side);
   }
   events();
 }
-function giveOrder(f,obj,post){
-  if(!f||S.cmd[f.side]<1)return false;
-  const dl=orderDelay(f);S.cmd[f.side]--;undo=[];
-  if(dl>0){f.pending={obj,post,eff:S.turn+dl};log(f.side,`Orden enviada a ${f.name}: ${POST[post].n.toLowerCase()} hacia ${R[obj].n}. Llegará el turno ${S.turn+dl}.`)}
-  else{f.obj=obj;f.post=post;f.pending=null;log(f.side,`${f.name}: ${POST[post].n.toLowerCase()} hacia ${R[obj].n}.`)}
+function giveOrder(f,objs,post){
+  if(!f||S.cmd[f.side]<1)return false;if(typeof objs==='string')objs=[objs];objs=objs.filter(Boolean);if(!objs.length)return false;
+  const dl=orderDelay(f);S.cmd[f.side]--;undo=[];const txt=objs.map(o=>R[o].n).join(' → ');
+  if(dl>0){f.pending={objs:objs.slice(),obj:objs[0],post,eff:S.turn+dl};log(f.side,`Orden enviada a ${f.name}: ${POST[post].n.toLowerCase()} hacia ${txt}. Llegará el turno ${S.turn+dl}.`)}
+  else{f.objs=objs.slice();f.obj=objs[0];f.post=post;f.pending=null;log(f.side,`${f.name}: ${POST[post].n.toLowerCase()} hacia ${txt}.`)}
   return true;
 }
 function setSchwer(f){if(S.schwer[f.side]===f.id||S.cmd[f.side]<1)return false;S.cmd[f.side]--;S.schwer[f.side]=f.id;log(f.side,`Esfuerzo principal: ${f.name}.`);undo=[];return true}
-function formTurnStart(side){for(const f of S.forms.filter(f=>f.side===side&&f.pending&&f.pending.eff<=S.turn)){f.obj=f.pending.obj;f.post=f.pending.post;f.pending=null;log(side,`${f.name} recibe la orden: ${POST[f.post].n.toLowerCase()} hacia ${R[f.obj].n}.`)}}
+function formTurnStart(side){advanceObjs(side);for(const f of S.forms.filter(f=>f.side===side&&f.pending&&f.pending.eff<=S.turn)){f.objs=f.pending.objs||[f.pending.obj];f.obj=f.objs[0];f.post=f.pending.post;f.pending=null;log(side,`${f.name} recibe la orden: ${POST[f.post].n.toLowerCase()} hacia ${R[f.obj].n}.`)}}
 // ---------- IA aliada: mando por formaciones ----------
 function aiCommand(){
   const gNear=id=>{const d=hopsFrom(id,3);return M.nodes.some(r=>S.ctrl[r.id]==='G'&&d[r.id]!==undefined&&d[r.id]<=3)};
@@ -910,12 +922,37 @@ function aiCommand(){
   if(!S.schwer.A&&S.turn>=4){const g=fById('GQG');if(g&&fMov(g).length&&S.cmd.A>2)setSchwer(g)}
 }
 
+function advanceObjs(side){for(const f of S.forms.filter(f=>f.side===side&&f.objs)){while(f.objs.length>1&&POST[f.post].off&&S.ctrl[f.objs[0]]===side){const done=f.objs.shift();log(side,`${f.name} alcanza ${R[done].n}. Siguiente objetivo: ${R[f.objs[0]].n}.`)}f.obj=f.objs[0]}}
+const TYN=id=>has(id,'B')?'el puente de '+R[id].n:has(id,'X')?'el cruce de '+R[id].n:R[id].n;
+// consejo del estado mayor: amenazas y puntos de paso que conviene tomar
+function advise(f){
+  const side=f.side,warn=[],grabs=[];const l=fUnits(f);if(!l.length)return{warn,grabs};
+  const c=centroid(f),o=R[f.obj];const vx=o?o.x-c[0]:0,vy=o?o.y-c[1]:0;const vl=Math.hypot(vx,vy)||1;
+  const myNodes=[...new Set(l.map(u=>u.reg))];const seen=new Set();
+  for(const n of myNodes){const d2=hopsFrom(n,2);
+    for(const e in d2){if(!enemyIn(e,side))continue;const en=unitsIn(e).filter(x=>sideOf(x)!==side);const pow=en.filter(x=>d2[e]===1||mobile(x)).reduce((s,x)=>s+A_(x)*(x.sup?.5:1),0);if(!pow)continue;
+      const mine=unitsIn(n).filter(x=>sideOf(x)===side);const def=mine.reduce((s,x)=>s+D_(x)*(x.sup?.5:1)*(x.dis?.5:1),0)*defMult(R[n]);const ratio=pow/Math.max(.5,def);
+      if(ratio<1.3||seen.has(e+'>'+n))continue;seen.add(e+'>'+n);
+      const wx=R[e].x-c[0],wy=R[e].y-c[1];const wl=Math.hypot(wx,wy)||1;const cos=(vx*wx+vy*wy)/(vl*wl);const cr=vx*wy-vy*wx;
+      const where=cos>.45?'de frente':cos<-.35?'por la retaguardia':(cr>0?'por el flanco derecho':'por el flanco izquierdo');
+      const who=en.filter(x=>d2[e]===1||mobile(x));const pl=who.length>1;warn.push({e,n,ratio,where,txt:`Amenaza ${where}: ${who.map(x=>x.sh).join(', ')} en ${R[e].n} ${d2[e]===1?(pl?'están en contacto con':'está en contacto con'):(pl?'pueden alcanzar':'puede alcanzar')} ${mine.map(x=>x.sh).join(', ')} en ${R[n].n} (≈${ratio.toFixed(1).replace('.',',')} a 1).`,sev:ratio*(cos<.45?1.5:1)})}}
+  warn.sort((a,b)=>b.sev-a.sev);
+  // aislamiento y suministro
+  for(const u of l)if(u.oos)warn.push({e:null,n:u.reg,sev:9,txt:`${u.sh} en ${R[u.reg].n} está sin suministro (${u.oos} turno${u.oos>1?'s':''}). Se rendirá al cuarto.`});
+  // puentes y cruces al alcance
+  const d=o?distTo(f.obj,side):{};
+  for(const u of fMov(f).filter(u=>!u.att&&!u.done&&u.mp>0)){const mv=moveRange([u],side,true);const dh=hopsFrom(u.reg,8);for(const k in mv.res){if(S.ctrl[k]===side||!(has(k,'B')||has(k,'X')))continue;if((dh[k]??99)+(d[k]??99)>(d[u.reg]??99)+1)continue;
+    const risk=has(k,'B')&&R[k].nb.some(n=>enemyIn(n,side));if(!grabs.some(g=>g.k===k))grabs.push({k,u:u.sh,risk,txt:`Toma ${TYN(k)} con ${u.sh}${has(k,'B')?(risk?': hay enemigos al lado y pueden volarlo':': está en tu ruta y, si lo vuelan, el paso queda cortado'):(mobile(u)?': está en tu ruta y los blindados que lo tomen ganan 2 PM':': está en tu ruta y abre el camino')}.`})}}
+  grabs.sort((a,b)=>(has(b.k,'B')?2:1)+(b.risk?1:0)-(has(a.k,'B')?2:1)-(a.risk?1:0));
+  return{warn:warn.slice(0,6),grabs:grabs.slice(0,5)};
+}
+
 
 // ---------- Interfaz de mando ----------
 let view='map',pickObj=null,draft=null;
 const postChip=p=>`<span class="pchip p-${p}">${esc(POST[p].n)}</span>`;
 function formRow(f){const n=fUnits(f).length;const sw=S.schwer[f.side]===f.id;const pd=f.pending;
-  return `<div class="urow frow" data-fr="${f.id}" style="border-left:6px solid ${f.col}"><span>${sw?'<b class="sw-star">★</b>':''}</span><svg width="30" height="20" viewBox="0 0 30 20">${flag(f.nat,0,0,30,20)}</svg><span><b>${esc(f.name)}</b><small>${esc(f.cmdr)} · ${n} unidad${n===1?'':'es'}${f.done===S.turn?' · plan ejecutado':''}</small><small>${postChip(f.post)} → ${esc(R[f.obj]?.n||'sin objetivo')}${pd?` · <i>nueva orden en camino (turno ${pd.eff})</i>`:''}</small></span><span class="stat">›</span></div>`}
+  return `<div class="urow frow" data-fr="${f.id}" style="border-left:6px solid ${f.col}"><span>${sw?'<b class="sw-star">★</b>':''}</span><svg width="30" height="20" viewBox="0 0 30 20">${flag(f.nat,0,0,30,20)}</svg><span><b>${esc(f.name)}</b><small>${esc(f.cmdr)} · ${n} unidad${n===1?'':'es'}${f.done===S.turn?' · plan ejecutado':''}</small><small>${postChip(f.post)} → ${objTxt(f.objs)}${pd?` · <i>nueva orden en camino (turno ${pd.eff})</i>`:''}</small></span><span class="stat">›</span></div>`}
 function renderMando(){
   const side=S.side,me=human();const fs=S.forms.filter(f=>f.side===side&&fUnits(f).length);
   const left=fs.filter(f=>f.done!==S.turn).length;
@@ -923,18 +960,31 @@ function renderMando(){
   ${me?`<div class="row"><button class="pri" id="bPlan" ${left?'':'disabled'}>Proponer el plan del turno</button><button id="bBack">Volver al mapa</button></div>`:''}
   <h3>Formaciones · esfuerzo principal ★</h3><div class="ulist">${fs.map(formRow).join('')}</div>`;
 }
+function mkDraft(f){const src=f.pending||f;return{f:f.id,objs:(src.objs||[src.obj]).slice(),post:src.post}}
+const objTxt=a=>a.map(o=>esc(R[o]?.n||'—')).join(' → ');
+let fplan=null;
 function renderForm(f){
   const side=S.side,me=human()&&f.side===side;const l=fUnits(f);const h=hqOf(f);
-  if(!draft||draft.f!==f.id)draft={f:f.id,obj:(f.pending||f).obj,post:(f.pending||f).post};
-  const changed=draft.obj!==(f.pending||f).obj||draft.post!==(f.pending||f).post;
+  if(!draft||draft.f!==f.id)draft=mkDraft(f);
+  const cur=mkDraft(f);const changed=draft.objs.join()!==cur.objs.join()||draft.post!==cur.post;
+  const adv=advise(f);
+  if(me&&f.done!==S.turn&&(!fplan||fplan.f!==f.id||fplan.turn!==S.turn||fplan.ver!==S.log.length)){const atts=pickAttacks(f,9);const busy=new Set(atts.flatMap(a=>a.units));const moves=[];for(const u of fMov(f).filter(u=>!busy.has(u.id))){const m=pickMove(f,u);if(m)moves.push({...m,on:true})}fplan={f:f.id,turn:S.turn,ver:S.log.length,on:true,atts:atts.map(a=>({...a,on:true})),moves}}
+  if(f.done===S.turn)fplan=null;
+  const P=fplan&&fplan.f===f.id?fplan:null;
   return `<div class="row" style="margin-top:0"><button id="bMando">‹ Formaciones</button></div>
   <h2 style="border-left:8px solid ${f.col};padding-left:8px">${S.schwer[f.side]===f.id?'★ ':''}${esc(f.name)}</h2>
   <div class="sub">${esc(f.kind)} · ${esc(f.cmdr)} · mando ${'★'.repeat(f.cq)} · radio de mando ${radiusOf(f)} · cuartel general en ${esc(R[h]?.n||'—')}</div>
-  <div class="hint">Orden actual: ${postChip(f.post)} hacia <b>${esc(R[f.obj]?.n||'—')}</b>${f.pending?`<br>En camino: ${postChip(f.pending.post)} hacia <b>${esc(R[f.pending.obj].n)}</b> (llega el turno ${f.pending.eff})`:''}</div>
+  <div class="hint">Orden actual: ${postChip(f.post)} hacia <b>${objTxt(f.objs)}</b>${f.pending?`<br>En camino: ${postChip(f.pending.post)} hacia <b>${objTxt(f.pending.objs||[f.pending.obj])}</b> (llega el turno ${f.pending.eff})`:''}</div>
+  ${me?`<h3>Informe del estado mayor</h3><div class="adv">${adv.warn.map(w=>`<div class="aw">⚠ ${esc(w.txt)}</div>`).join('')}${adv.grabs.map(g=>`<div class="ag">➤ ${esc(g.txt)}</div>`).join('')}${adv.warn.length||adv.grabs.length?'':'<div class="sub">Sin amenazas serias a la vista ni puntos de paso al alcance.</div>'}</div>`:''}
+  ${me&&P?`<h3>Movimientos aconsejados</h3><div class="ulist">${P.atts.map((a,j)=>`<label class="urow mv"><input type="checkbox" data-fa="${j}" ${a.on?'checked':''}><span><b>Atacar ${esc(R[a.target].n)}</b><small>${COLS[a.col]} con ${a.units.map(id=>esc(S.units.find(u=>u.id===id)?.sh||'')).join(', ')}</small></span><span class="stat">${COLS[a.col]}</span></label>`).join('')}${P.moves.map((m,j)=>{const u=S.units.find(x=>x.id===m.unit);return `<label class="urow mv"><input type="checkbox" data-fm="${j}" ${m.on?'checked':''}><span><b>${esc(u?.sh||'')} → ${esc(R[m.path[m.path.length-1]].n)}</b><small>${esc(m.why||'')}</small></span><span></span></label>`}).join('')||(P.atts.length?'':'<p class="sub">Nada que mover este turno.</p>')}</div>
+  <div class="row"><button class="pri" id="bFRun" ${P.atts.some(a=>a.on)||P.moves.some(m=>m.on)?'':'disabled'}>Ejecutar lo marcado</button></div><p class="sub">No gasta órdenes. Los movimientos se recalculan tras cada combate.</p>`:''}
+  ${me&&f.done===S.turn?'<p class="sub"><b>Esta formación ya ha actuado este turno.</b></p>':''}
   ${me?`<h3>Nueva orden</h3><div class="posts">${Object.keys(POST).map(p=>`<button data-post="${p}" class="${draft.post===p?'on':''}">${esc(POST[p].n)}</button>`).join('')}</div>
   <p class="sub">${esc(POST[draft.post].d)}</p>
-  <p class="sub">Arrastra el círculo de la punta de la flecha en el mapa para cambiar el objetivo, o usa el botón.</p><div class="row"><button id="bObj">${pickObj?'Toca el objetivo en el mapa…':'Objetivo: '+esc(R[draft.obj]?.n||'—')}</button><button class="pri" id="bGive" ${changed&&S.cmd[side]>=1?'':'disabled'}>Dar la orden (1)</button></div>
-  <div class="row"><button id="bSw" ${S.schwer[side]===f.id||S.cmd[side]<1?'disabled':''}>Esfuerzo principal (1)</button></div>
+  <div class="objl">${draft.objs.map((o,i)=>`<div class="objr"><b>${i+1}</b><span>${esc(R[o].n)}</span>${draft.objs.length>1?`<button data-rmo="${i}" aria-label="Quitar">✕</button>`:''}</div>`).join('')}</div>
+  <p class="sub">Arrastra las puntas de la flecha en el mapa para mover cada objetivo. Al alcanzar uno, la formación sigue hacia el siguiente.</p>
+  <div class="row"><button id="bObj">${pickObj==='first'?'Toca el objetivo…':'Cambiar el primero'}</button><button id="bAdd">${pickObj==='add'?'Toca el siguiente…':'Añadir objetivo'}</button></div>
+  <div class="row"><button class="pri" id="bGive" ${changed&&S.cmd[side]>=1?'':'disabled'}>Dar la orden (1)</button><button id="bSw" ${S.schwer[side]===f.id||S.cmd[side]<1?'disabled':''}>Esfuerzo principal (1)</button></div>
   <p class="sub">El esfuerzo principal da +1 columna a sus ataques y prioridad de combustible.${orderDelay(f)?' Esta formación recibe las órdenes con un turno de retraso.':''}</p>`:''}
   <h3>Unidades</h3><div class="ulist">${l.map(u=>`<div class="urow" data-goto="${u.reg}"><span></span>${chip(u)}<span><b>${esc(u.name)}</b><small>en ${esc(R[u.reg].n)}${outOfCmd(u)?' · <b>fuera del radio de mando</b>':''}${u.oos?' · sin suministro':''}</small></span><span class="stat">${A_(u)}-${D_(u)}-${u.m}</span></div>`).join('')||'<p class="sub">Sin unidades.</p>'}</div>`;
 }
@@ -943,6 +993,7 @@ function renderPlan(){
   return `<h2>Plan del turno</h2><p class="sub">${na} ataque${na===1?'':'s'} y ${nm} movimiento${nm===1?'':'s'} propuestos. Desmarca lo que no quieras. Los movimientos se recalculan tras cada combate.</p>
   <div class="row"><button class="pri" id="bRun">Ejecutar el plan</button><button id="bDrop">Descartar</button></div>
   <div class="ulist">${P.map((p,i)=>{const f=fById(p.f);return `<div class="pplan"><label class="urow"><input type="checkbox" data-pf="${i}" ${p.on?'checked':''}><svg width="30" height="20" viewBox="0 0 30 20">${flag(f.nat,0,0,30,20)}</svg><span><b>${esc(f.name)}</b><small>${postChip(f.post)} → ${esc(R[f.obj]?.n||'—')} · ${p.moves.length} movimiento${p.moves.length===1?'':'s'}</small></span><span></span></label>
+    ${p.moves.length?`<details class="sub2"><summary>${p.moves.length} movimiento${p.moves.length===1?'':'s'}</summary>${p.moves.map((m,k)=>{const u=S.units.find(x=>x.id===m.unit);return `<label class="urow mv"><input type="checkbox" data-pm="${i}:${k}" ${m.on?'checked':''} ${p.on?'':'disabled'}><span><b>${esc(u?.sh||'')} → ${esc(R[m.path[m.path.length-1]].n)}</b><small>${esc(m.why||'')}</small></span><span></span></label>`}).join('')}</details>`:''}
     ${p.atts.map((a,j)=>`<label class="urow sub2"><input type="checkbox" data-pa="${i}:${j}" ${a.on?'checked':''} ${p.on?'':'disabled'}><span></span><span><b>Ataque sobre ${esc(R[a.target].n)}</b><small>${COLS[a.col]} con ${a.units.length} unidad${a.units.length===1?'':'es'}</small></span><span class="stat">${COLS[a.col]}</span></label>`).join('')}</div>`}).join('')}</div>`;
 }
 function bindCorpsPanel(){
@@ -952,11 +1003,17 @@ function bindCorpsPanel(){
   const bb=$('#bBack');if(bb)bb.onclick=()=>{view='map';render()};
   const bm=$('#bMando');if(bm)bm.onclick=()=>{view='mando';pickObj=null;render()};
   P.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>{draft.post=b.dataset.post;render()});
-  const bo=$('#bObj');if(bo)bo.onclick=()=>{pickObj=draft.f;toast('Toca el objetivo en el mapa');render()};
-  const bg=$('#bGive');if(bg)bg.onclick=()=>{const f=fById(draft.f);if(giveOrder(f,draft.obj,draft.post)){draft=null;render()}};
+  const bo=$('#bObj');if(bo)bo.onclick=()=>{pickObj='first';toast('Toca el objetivo en el mapa');render()};
+  const ba=$('#bAdd');if(ba)ba.onclick=()=>{pickObj='add';toast('Toca el siguiente objetivo en el mapa');render()};
+  P.querySelectorAll('[data-rmo]').forEach(b=>b.onclick=()=>{draft.objs.splice(+b.dataset.rmo,1);render()});
+  const bg=$('#bGive');if(bg)bg.onclick=()=>{const f=fById(draft.f);if(giveOrder(f,draft.objs,draft.post)){draft=null;fplan=null;render()}};
+  P.querySelectorAll('[data-fa]').forEach(cb=>cb.onchange=()=>{fplan.atts[+cb.dataset.fa].on=cb.checked;render()});
+  P.querySelectorAll('[data-fm]').forEach(cb=>cb.onchange=()=>{fplan.moves[+cb.dataset.fm].on=cb.checked;render()});
+  const bfr=$('#bFRun');if(bfr)bfr.onclick=async()=>{const p=fplan;fplan=null;busy=true;undo=[];render();await runPlan([p],true);busy=false;render()};
   const bs=$('#bSw');if(bs)bs.onclick=()=>{if(setSchwer(fById(draft.f)))render()};
   P.querySelectorAll('[data-goto]').forEach(e=>e.onclick=()=>{focusNear(e.dataset.goto);sel=e.dataset.goto;view='map';chosen.clear();unitsIn(sel).filter(u=>sideOf(u)===S.side&&!u.done&&!u.att&&u.mp>0).forEach(u=>chosen.add(u.id));computeReach();render()});
   P.querySelectorAll('[data-pf]').forEach(c=>c.onchange=()=>{S.plan[+c.dataset.pf].on=c.checked;render()});
+  P.querySelectorAll('[data-pm]').forEach(c=>c.onchange=()=>{const [i,k]=c.dataset.pm.split(':').map(Number);S.plan[i].moves[k].on=c.checked;render()});
   P.querySelectorAll('[data-pa]').forEach(c=>c.onchange=()=>{const [i,j]=c.dataset.pa.split(':').map(Number);S.plan[i].atts[j].on=c.checked;render()});
   const br=$('#bRun');if(br)br.onclick=async()=>{const plan=S.plan;S.plan=null;busy=true;view='mando';undo=[];render();await runPlan(plan,true);busy=false;render()};
   const bd=$('#bDrop');if(bd)bd.onclick=()=>{S.plan=null;view='mando';render()};
@@ -992,19 +1049,27 @@ function corpsOverlay(){
   if(showAll||selF){
     const list=selF?[selF,...mine.filter(f=>f!==selF)]:mine;
     for(const f of list.slice().reverse()){const isSel=f===selF;if(selF&&!isSel)continue;
-      const c=centroid(f);const oid=(isSel&&draft&&draft.f===f.id)?draft.obj:f.obj;const o=R[oid];if(!c||!o)continue;
+      const c=centroid(f);const objs=(isSel&&draft&&draft.f===f.id)?draft.objs:f.objs;const o=R[objs[0]];if(!c||!o)continue;
       const z=zonePath(f);
       if(z)g+=`<path d="${z}" fill="${f.col}" fill-opacity="${isSel?.16:.07}" stroke="${f.col}" stroke-width="${isSel?3:1.6}" stroke-dasharray="${isSel?'10 6':'6 6'}" stroke-linejoin="round"/>`;
       const far=Math.hypot(o.x-c[0],o.y-c[1])>20;
       if(far){const A=opArrow(c[0],c[1],o.x,o.y,isSel?20:10,f.side==='G'?.12:-.12);
         g+=`<path d="${A.d}" fill="${f.col}" fill-opacity="${isSel?.82:.55}" stroke="#1d1712" stroke-width="${isSel?1.6:.9}" stroke-linejoin="round"/>`;
         g+=`<g transform="translate(${A.mid[0].toFixed(1)},${A.mid[1].toFixed(1)})"><g class="cs"><text text-anchor="middle" y="${isSel?-16:-10}" font-family="IM Fell English SC,serif" font-size="${isSel?17:12}" fill="#1d1712" stroke="#f4efe2" stroke-width="3.5" paint-order="stroke">${esc(f.name)}</text>${isSel?`<text text-anchor="middle" y="2" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="12" fill="${f.col}" stroke="#f4efe2" stroke-width="3" paint-order="stroke">${esc(POST[(draft&&draft.f===f.id?draft.post:f.post)].n.toUpperCase())}</text>`:''}</g></g>`}
+      // tramos siguientes de la secuencia
+      for(let k=1;k<objs.length;k++){const p0=R[objs[k-1]],p1=R[objs[k]];if(!p0||!p1)continue;const A2=opArrow(p0.x,p0.y,p1.x,p1.y,isSel?12:7,f.side==='G'?.1:-.1);g+=`<path d="${A2.d}" fill="${f.col}" fill-opacity="${isSel?.45:.3}" stroke="#1d1712" stroke-width="${isSel?1.1:.7}" stroke-dasharray="${isSel?'5 3':'3 3'}" stroke-linejoin="round"/>`;
+        g+=`<g transform="translate(${p1.x},${p1.y})"><circle r="${isSel?14:9}" fill="none" stroke="${f.col}" stroke-width="2"/></g>`;
+        if(human())g+=`<g transform="translate(${p1.x},${p1.y})" data-handle="${f.id}:${k}"><circle r="${isSel?24:16}" fill="#fff" fill-opacity=".01"/><circle r="${isSel?6:4}" fill="#f4efe2" stroke="${f.col}" stroke-width="2.2"/></g>`}
+      if(isSel)objs.forEach((id,k)=>{const p=R[id];g+=`<g transform="translate(${p.x},${p.y})"><g class="cs"><circle cx="17" cy="-17" r="8" fill="${f.col}" stroke="#f4efe2" stroke-width="1.5"/><text x="17" y="-13.5" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="10" fill="#fff">${k+1}</text></g></g>`});
+      if(isSel&&human()&&f.side===side){const adv=advise(f);
+        for(const w of adv.warn){if(!w.e)continue;const a=R[w.e],b=R[w.n];g+=`<path d="M${a.x},${a.y}L${b.x},${b.y}" stroke="#e08e0b" stroke-width="3" stroke-dasharray="6 4"/><g transform="translate(${a.x},${a.y})"><g class="cs"><path d="M0,-34L13,-12H-13Z" fill="#f5b041" stroke="#1d1712" stroke-width="1.4"/><text y="-15" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="14" fill="#1d1712">!</text></g></g>`}
+        for(const gr of adv.grabs){const p=R[gr.k];g+=`<g transform="translate(${p.x},${p.y})"><circle r="15" fill="#2e8b57" fill-opacity=".18" stroke="#2e8b57" stroke-width="2.6" stroke-dasharray="${gr.risk?'4 2':'0'}"/></g>`}}
       if(isSel)for(const u of fUnits(f)){const r=R[u.reg];g+=`<g transform="translate(${r.x},${r.y})"><g class="cs"><rect x="-27" y="3" width="54" height="38" rx="5" fill="none" stroke="${f.col}" stroke-width="3.5"/></g></g>`}
       // objetivo y asa para arrastrar
       g+=`<g transform="translate(${o.x},${o.y})"><circle r="${isSel?17:11}" fill="none" stroke="${f.col}" stroke-width="${isSel?3:2}"/><path d="M-${isSel?24:15},0H-8M8,0H${isSel?24:15}M0,-${isSel?24:15}V-8M0,8V${isSel?24:15}" stroke="${f.col}" stroke-width="2.4"/></g>`;
       if(human())g+=`<g transform="translate(${o.x},${o.y})" data-handle="${f.id}"><circle r="${isSel?26:18}" fill="#fff" fill-opacity=".01"/><circle r="${isSel?7:5}" fill="#f4efe2" stroke="${f.col}" stroke-width="2.5"/></g>`;
     }
-    if(selF&&dragPt){const o=R[draft.obj];g+=`<path d="M${dragPt.x},${dragPt.y}L${o.x},${o.y}" stroke="${selF.col}" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(${o.x},${o.y})"><g class="cs"><text y="-28" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="#1d1712" stroke="#f4efe2" stroke-width="4" paint-order="stroke">${esc(o.n)}</text></g></g>`}
+    if(selF&&dragPt&&dragF){const o=R[draft.objs[dragF.i]];g+=`<path d="M${dragPt.x},${dragPt.y}L${o.x},${o.y}" stroke="${selF.col}" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(${o.x},${o.y})"><g class="cs"><text y="-28" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="#1d1712" stroke="#f4efe2" stroke-width="4" paint-order="stroke">${esc(o.n)}</text></g></g>`}
   }
   // banderines de cuartel general, en el color de la formación
   const stackN={};
@@ -1114,12 +1179,12 @@ function toMap(cx,cy){const r=svg.getBoundingClientRect();return{x:vb.x+(cx-r.le
 function zoomAt(f,cx,cy){const p=toMap(cx,cy);const nw=Math.max(150,Math.min(vb.w*f,M.W*1.1));const k=nw/vb.w;vb.x=p.x-(p.x-vb.x)*k;vb.y=p.y-(p.y-vb.y)*k;vb.w=nw;applyVB()}
 const ptrs=new Map();let pan=null,tapStart=null;
 let dragF=null;
-svg.addEventListener('pointerdown',e=>{const hd=e.target.closest&&e.target.closest('[data-handle]');if(hd&&S&&human()&&ptrs.size===0){svg.setPointerCapture(e.pointerId);dragF=hd.dataset.handle;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(view!=='f:'+dragF){view='f:'+dragF;draft=null}const f=fById(dragF);if(!draft||draft.f!==f.id)draft={f:f.id,obj:(f.pending||f).obj,post:(f.pending||f).post};e.preventDefault();return}svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){pan={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};tapStart={x:e.clientX,y:e.clientY,t:Date.now(),target:e.target}}else{tapStart=null;pan=null}});
-svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;if(dragF){const p=toMap(e.clientX,e.clientY);let b=null,bd=1e9;for(const r of M.nodes){const dd=(r.x-p.x)**2+(r.y-p.y)**2;if(dd<bd){bd=dd;b=r.id}}if(b&&draft&&draft.obj!==b){draft.obj=b}dragPt=p;corpsOverlay();return}const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+svg.addEventListener('pointerdown',e=>{const hd=e.target.closest&&e.target.closest('[data-handle]');if(hd&&S&&human()&&ptrs.size===0){svg.setPointerCapture(e.pointerId);dragF=hd.dataset.handle;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const [dfid,dix]=dragF.split(':');dragF={f:dfid,i:+(dix||0)};if(view!=='f:'+dfid){view='f:'+dfid;draft=null}const f=fById(dfid);if(!draft||draft.f!==f.id)draft=mkDraft(f);e.preventDefault();return}svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){pan={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};tapStart={x:e.clientX,y:e.clientY,t:Date.now(),target:e.target}}else{tapStart=null;pan=null}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;if(dragF){const p=toMap(e.clientX,e.clientY);let b=null,bd=1e9;for(const r of M.nodes){const dd=(r.x-p.x)**2+(r.y-p.y)**2;if(dd<bd){bd=dd;b=r.id}}if(b&&draft&&draft.objs[dragF.i]!==b){draft.objs[dragF.i]=b}dragPt=p;corpsOverlay();return}const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];const pa=e.pointerId===[...ptrs.keys()][0]?prev:a,pb=e.pointerId===[...ptrs.keys()][1]?prev:b;const d0=Math.hypot(pa.x-pb.x,pa.y-pb.y),d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0>0)zoomAt(d0/d1,(a.x+b.x)/2,(a.y+b.y)/2);
     const r=svg.getBoundingClientRect();vb.x-=((a.x+b.x)/2-(pa.x+pb.x)/2)/r.width*vb.w;vb.y-=((a.y+b.y)/2-(pa.y+pb.y)/2)/r.height*vb.h;applyVB();return}
   if(pan){const r=svg.getBoundingClientRect();if(tapStart&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)>7)tapStart=null;vb.x=pan.vx-(e.clientX-pan.x)/r.width*vb.w;vb.y=pan.vy-(e.clientY-pan.y)/r.height*vb.h;applyVB()}});
-const up=e=>{if(dragF){ptrs.delete(e.pointerId);dragF=null;dragPt=null;pan=null;tapStart=null;render();if(draft)toast(`Nuevo objetivo: ${R[draft.obj].n}. Elige la postura y pulsa «Dar la orden».`);return}ptrs.delete(e.pointerId);if(e.type==='pointerup'&&tapStart&&ptrs.size===0&&Date.now()-tapStart.t<700){const p=toMap(e.clientX,e.clientY);const ha=tapStart.target.closest&&tapStart.target.closest('[data-air]');const hp=tapStart.target.closest&&tapStart.target.closest('[data-pen]');if(hp&&!pickObj&&human()){view='f:'+hp.dataset.pen;draft=null;render()}else if(ha){onTapAir(ha.dataset.air)}else{const hit=tapStart.target.closest&&tapStart.target.closest('[data-r]');onTap(hit?hit.dataset.r:nearest(p))}}if(!ptrs.size){pan=null;tapStart=null}else{const [a]=[...ptrs.values()];pan={x:a.x,y:a.y,vx:vb.x,vy:vb.y}}};
+const up=e=>{if(dragF){ptrs.delete(e.pointerId);dragF=null;dragPt=null;pan=null;tapStart=null;render();if(draft)toast(`Objetivos: ${draft.objs.map(o=>R[o].n).join(' → ')}. Pulsa «Dar la orden».`);return}ptrs.delete(e.pointerId);if(e.type==='pointerup'&&tapStart&&ptrs.size===0&&Date.now()-tapStart.t<700){const p=toMap(e.clientX,e.clientY);const ha=tapStart.target.closest&&tapStart.target.closest('[data-air]');const hp=tapStart.target.closest&&tapStart.target.closest('[data-pen]');if(hp&&!pickObj&&human()){view='f:'+hp.dataset.pen;draft=null;render()}else if(ha){onTapAir(ha.dataset.air)}else{const hit=tapStart.target.closest&&tapStart.target.closest('[data-r]');onTap(hit?hit.dataset.r:nearest(p))}}if(!ptrs.size){pan=null;tapStart=null}else{const [a]=[...ptrs.values()];pan={x:a.x,y:a.y,vx:vb.x,vy:vb.y}}};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 $('#zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(.7,r.left+r.width/2,r.top+r.height/2)};
